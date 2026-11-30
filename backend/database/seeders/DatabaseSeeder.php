@@ -11,21 +11,41 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // ── UTILISATEURS ──────────────────────────────────────────
-        DB::table('users')->insert([
-            ['name' => 'Admin DuniPretty',  'email' => 'admin@dunipretty.ma', 'phone' => '0522000000', 'password_hash' => Hash::make('Ddunia2005@/'), 'role' => 'admin',     'created_at' => now(), 'updated_at' => now()],
-            ['name' => 'Salma Benali',      'email' => 'salma@mail.ma',       'phone' => null,          'password_hash' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
-            ['name' => 'Yasmine El Fassi',  'email' => 'yasmine@mail.ma',     'phone' => null,          'password_hash' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
-            ['name' => 'Imane Alaoui',      'email' => 'imane@mail.ma',       'phone' => null,          'password_hash' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
-            ['name' => 'Nour Chraibi',      'email' => 'nour@mail.ma',        'phone' => null,          'password_hash' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
-        ]);
+        // Idempotent : skip si les emails existent déjà
+        $usersData = [
+            ['name' => 'Admin DuniPretty',  'email' => 'admin@dunipretty.ma', 'phone' => '0522000000', 'password' => Hash::make('Ddunia2005@/'), 'role' => 'admin',     'created_at' => now(), 'updated_at' => now()],
+            ['name' => 'Salma Benali',      'email' => 'salma@mail.ma',       'phone' => null,          'password' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
+            ['name' => 'Yasmine El Fassi',  'email' => 'yasmine@mail.ma',     'phone' => null,          'password' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
+            ['name' => 'Imane Alaoui',      'email' => 'imane@mail.ma',       'phone' => null,          'password' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
+            ['name' => 'Nour Chraibi',      'email' => 'nour@mail.ma',        'phone' => null,          'password' => Hash::make('password'),      'role' => 'customer', 'created_at' => now(), 'updated_at' => now()],
+        ];
+        foreach ($usersData as $user) {
+            DB::table('users')->updateOrInsert(['email' => $user['email']], $user);
+        }
 
         // ── ADRESSES ──────────────────────────────────────────────
-        DB::table('addresses')->insert([
-            ['user_id' => 2, 'label' => 'Domicile', 'full_name' => 'Salma Benali',     'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Casablanca', 'is_default' => 1],
-            ['user_id' => 3, 'label' => 'Domicile', 'full_name' => 'Yasmine El Fassi', 'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Rabat',       'is_default' => 1],
-            ['user_id' => 4, 'label' => 'Domicile', 'full_name' => 'Imane Alaoui',     'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Marrakech',   'is_default' => 1],
-            ['user_id' => 5, 'label' => 'Domicile', 'full_name' => 'Nour Chraibi',     'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Tanger',      'is_default' => 1],
-        ]);
+        // Récupération dynamique des IDs (évite les IDs hardcodés)
+        $salmaId   = DB::table('users')->where('email', 'salma@mail.ma')->value('id');
+        $yasmineId = DB::table('users')->where('email', 'yasmine@mail.ma')->value('id');
+        $imaneId   = DB::table('users')->where('email', 'imane@mail.ma')->value('id');
+        $nourId    = DB::table('users')->where('email', 'nour@mail.ma')->value('id');
+
+        $addressesToInsert = [];
+        if ($salmaId && !DB::table('addresses')->where('user_id', $salmaId)->exists()) {
+            $addressesToInsert[] = ['user_id' => $salmaId,   'label' => 'Domicile', 'full_name' => 'Salma Benali',     'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Casablanca', 'is_default' => 1];
+        }
+        if ($yasmineId && !DB::table('addresses')->where('user_id', $yasmineId)->exists()) {
+            $addressesToInsert[] = ['user_id' => $yasmineId, 'label' => 'Domicile', 'full_name' => 'Yasmine El Fassi', 'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Rabat',       'is_default' => 1];
+        }
+        if ($imaneId && !DB::table('addresses')->where('user_id', $imaneId)->exists()) {
+            $addressesToInsert[] = ['user_id' => $imaneId,   'label' => 'Domicile', 'full_name' => 'Imane Alaoui',     'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Marrakech',   'is_default' => 1];
+        }
+        if ($nourId && !DB::table('addresses')->where('user_id', $nourId)->exists()) {
+            $addressesToInsert[] = ['user_id' => $nourId,    'label' => 'Domicile', 'full_name' => 'Nour Chraibi',     'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Tanger',      'is_default' => 1];
+        }
+        if (!empty($addressesToInsert)) {
+            DB::table('addresses')->insert($addressesToInsert);
+        }
 
         // ── CATÉGORIES ────────────────────────────────────────────
         DB::table('categories')->insert([
@@ -84,75 +104,136 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // ── COMMANDES ─────────────────────────────────────────────
-        DB::table('orders')->insert([
-            ['order_number' => 'DP-10482', 'user_id' => 2, 'customer_name' => 'Salma Benali',     'email' => 'salma@mail.ma',   'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Casablanca', 'subtotal' => 537, 'discount' => 0, 'shipping' => 0,  'total' => 537, 'coupon_id' => null, 'payment_method' => 'cod', 'payment_status' => 'paid',    'status' => 'delivered', 'created_at' => '2026-11-08 14:30:00', 'updated_at' => '2026-11-08 14:30:00'],
-            ['order_number' => 'DP-10475', 'user_id' => 3, 'customer_name' => 'Yasmine El Fassi', 'email' => 'yasmine@mail.ma', 'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Rabat',       'subtotal' => 249, 'discount' => 0, 'shipping' => 35, 'total' => 284, 'coupon_id' => null, 'payment_method' => 'cod', 'payment_status' => 'pending', 'status' => 'shipped',   'created_at' => '2026-11-06 14:30:00', 'updated_at' => '2026-11-06 14:30:00'],
-            ['order_number' => 'DP-10461', 'user_id' => 4, 'customer_name' => 'Imane Alaoui',     'email' => 'imane@mail.ma',   'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Marrakech',   'subtotal' => 726, 'discount' => 0, 'shipping' => 0,  'total' => 726, 'coupon_id' => null, 'payment_method' => 'cod', 'payment_status' => 'pending', 'status' => 'preparing', 'created_at' => '2026-11-04 14:30:00', 'updated_at' => '2026-11-04 14:30:00'],
-            ['order_number' => 'DP-10450', 'user_id' => 5, 'customer_name' => 'Nour Chraibi',     'email' => 'nour@mail.ma',    'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Tanger',      'subtotal' => 149, 'discount' => 0, 'shipping' => 35, 'total' => 184, 'coupon_id' => null, 'payment_method' => 'cod', 'payment_status' => 'pending', 'status' => 'cancelled', 'created_at' => '2026-11-02 14:30:00', 'updated_at' => '2026-11-02 14:30:00'],
-            ['order_number' => 'DP-10441', 'user_id' => 2, 'customer_name' => 'Salma Benali',     'email' => 'salma@mail.ma',   'phone' => null, 'address' => 'Adresse à compléter', 'city' => 'Casablanca', 'subtotal' => 418, 'discount' => 0, 'shipping' => 35, 'total' => 453, 'coupon_id' => null, 'payment_method' => 'cod', 'payment_status' => 'paid',    'status' => 'delivered', 'created_at' => '2026-10-28 14:30:00', 'updated_at' => '2026-10-28 14:30:00'],
-        ]);
+        // Idempotent : skip si les numéros de commande existent déjà
+        $orderNumbers = DB::table('orders')->pluck('order_number')->toArray();
+
+        $ordersData = [
+            ['order_number' => 'DP-10482', 'user_email' => 'salma@mail.ma',   'customer_name' => 'Salma Benali',     'email' => 'salma@mail.ma',   'city' => 'Casablanca', 'subtotal' => 537, 'total' => 537, 'status' => 'delivered', 'payment_status' => 'paid',    'shipping' => 0,  'created_at' => '2026-11-08 14:30:00', 'updated_at' => '2026-11-08 14:30:00'],
+            ['order_number' => 'DP-10475', 'user_email' => 'yasmine@mail.ma', 'customer_name' => 'Yasmine El Fassi', 'email' => 'yasmine@mail.ma', 'city' => 'Rabat',       'subtotal' => 249, 'total' => 284, 'status' => 'shipped',   'payment_status' => 'pending', 'shipping' => 35, 'created_at' => '2026-11-06 14:30:00', 'updated_at' => '2026-11-06 14:30:00'],
+            ['order_number' => 'DP-10461', 'user_email' => 'imane@mail.ma',   'customer_name' => 'Imane Alaoui',     'email' => 'imane@mail.ma',   'city' => 'Marrakech',   'subtotal' => 726, 'total' => 726, 'status' => 'preparing', 'payment_status' => 'pending', 'shipping' => 0,  'created_at' => '2026-11-04 14:30:00', 'updated_at' => '2026-11-04 14:30:00'],
+            ['order_number' => 'DP-10450', 'user_email' => 'nour@mail.ma',    'customer_name' => 'Nour Chraibi',     'email' => 'nour@mail.ma',    'city' => 'Tanger',      'subtotal' => 149, 'total' => 184, 'status' => 'cancelled', 'payment_status' => 'pending', 'shipping' => 35, 'created_at' => '2026-11-02 14:30:00', 'updated_at' => '2026-11-02 14:30:00'],
+            ['order_number' => 'DP-10441', 'user_email' => 'salma@mail.ma',   'customer_name' => 'Salma Benali',     'email' => 'salma@mail.ma',   'city' => 'Casablanca', 'subtotal' => 418, 'total' => 453, 'status' => 'delivered', 'payment_status' => 'paid',    'shipping' => 35, 'created_at' => '2026-10-28 14:30:00', 'updated_at' => '2026-10-28 14:30:00'],
+        ];
+
+        foreach ($ordersData as $order) {
+            if (!in_array($order['order_number'], $orderNumbers)) {
+                $userId = DB::table('users')->where('email', $order['user_email'])->value('id');
+                DB::table('orders')->insert([
+                    'order_number'   => $order['order_number'],
+                    'user_id'        => $userId,
+                    'customer_name'  => $order['customer_name'],
+                    'email'          => $order['email'],
+                    'phone'          => null,
+                    'address'        => 'Adresse à compléter',
+                    'city'           => $order['city'],
+                    'subtotal'       => $order['subtotal'],
+                    'discount'       => 0,
+                    'shipping'       => $order['shipping'],
+                    'total'          => $order['total'],
+                    'coupon_id'      => null,
+                    'payment_method' => 'cod',
+                    'payment_status' => $order['payment_status'],
+                    'status'         => $order['status'],
+                    'created_at'     => $order['created_at'],
+                    'updated_at'     => $order['updated_at'],
+                ]);
+            }
+        }
 
         // ── LIGNES DE COMMANDE ────────────────────────────────────
-        DB::table('order_items')->insert([
-            ['order_id' => 1, 'product_id' => 2,  'product_name' => 'Nettoyant Doux Nuage',    'variant_label' => '100 ml',   'unit_price' => 169, 'quantity' => 1],
-            ['order_id' => 1, 'product_id' => 6,  'product_name' => 'Rouge Velours Mat',       'variant_label' => 'Dahlia 04','unit_price' => 149, 'quantity' => 1],
-            ['order_id' => 1, 'product_id' => 7,  'product_name' => 'Masque Gelée Rose',       'variant_label' => '75 ml',    'unit_price' => 219, 'quantity' => 1],
-            ['order_id' => 2, 'product_id' => 1,  'product_name' => 'Sérum Niacinamide 10%',  'variant_label' => '30 ml',    'unit_price' => 249, 'quantity' => 1],
-            ['order_id' => 3, 'product_id' => 1,  'product_name' => 'Sérum Niacinamide 10%',  'variant_label' => '30 ml',    'unit_price' => 249, 'quantity' => 1],
-            ['order_id' => 3, 'product_id' => 2,  'product_name' => 'Nettoyant Doux Nuage',   'variant_label' => '100 ml',   'unit_price' => 169, 'quantity' => 1],
-            ['order_id' => 3, 'product_id' => 6,  'product_name' => 'Rouge Velours Mat',      'variant_label' => 'Dahlia 04','unit_price' => 149, 'quantity' => 1],
-            ['order_id' => 3, 'product_id' => 11, 'product_name' => 'Lait Corps Éclat',       'variant_label' => '250 ml',   'unit_price' => 159, 'quantity' => 1],
-            ['order_id' => 4, 'product_id' => 6,  'product_name' => 'Rouge Velours Mat',      'variant_label' => 'Dahlia 04','unit_price' => 149, 'quantity' => 1],
-            ['order_id' => 5, 'product_id' => 1,  'product_name' => 'Sérum Niacinamide 10%', 'variant_label' => '30 ml',    'unit_price' => 249, 'quantity' => 1],
-            ['order_id' => 5, 'product_id' => 2,  'product_name' => 'Nettoyant Doux Nuage',  'variant_label' => '100 ml',   'unit_price' => 169, 'quantity' => 1],
-        ]);
+        // Récupération dynamique des IDs de commandes et produits
+        $o1 = DB::table('orders')->where('order_number', 'DP-10482')->value('id');
+        $o2 = DB::table('orders')->where('order_number', 'DP-10475')->value('id');
+        $o3 = DB::table('orders')->where('order_number', 'DP-10461')->value('id');
+        $o4 = DB::table('orders')->where('order_number', 'DP-10450')->value('id');
+        $o5 = DB::table('orders')->where('order_number', 'DP-10441')->value('id');
+
+        $p  = DB::table('products')->pluck('id', 'sku'); // ['DP-SKI-001' => 1, ...]
+
+        $orderItems = [
+            ['order_id' => $o1, 'product_id' => $p['DP-SKI-002'] ?? null, 'product_name' => 'Nettoyant Doux Nuage',    'variant_label' => '100 ml',    'unit_price' => 169, 'quantity' => 1],
+            ['order_id' => $o1, 'product_id' => $p['DP-MAK-006'] ?? null, 'product_name' => 'Rouge Velours Mat',       'variant_label' => 'Dahlia 04', 'unit_price' => 149, 'quantity' => 1],
+            ['order_id' => $o1, 'product_id' => $p['DP-SKI-007'] ?? null, 'product_name' => 'Masque Gelée Rose',       'variant_label' => '75 ml',     'unit_price' => 219, 'quantity' => 1],
+            ['order_id' => $o2, 'product_id' => $p['DP-SKI-001'] ?? null, 'product_name' => 'Sérum Niacinamide 10%',  'variant_label' => '30 ml',     'unit_price' => 249, 'quantity' => 1],
+            ['order_id' => $o3, 'product_id' => $p['DP-SKI-001'] ?? null, 'product_name' => 'Sérum Niacinamide 10%',  'variant_label' => '30 ml',     'unit_price' => 249, 'quantity' => 1],
+            ['order_id' => $o3, 'product_id' => $p['DP-SKI-002'] ?? null, 'product_name' => 'Nettoyant Doux Nuage',   'variant_label' => '100 ml',    'unit_price' => 169, 'quantity' => 1],
+            ['order_id' => $o3, 'product_id' => $p['DP-MAK-006'] ?? null, 'product_name' => 'Rouge Velours Mat',      'variant_label' => 'Dahlia 04', 'unit_price' => 149, 'quantity' => 1],
+            ['order_id' => $o3, 'product_id' => $p['DP-BOD-011'] ?? null, 'product_name' => 'Lait Corps Éclat',       'variant_label' => '250 ml',    'unit_price' => 159, 'quantity' => 1],
+            ['order_id' => $o4, 'product_id' => $p['DP-MAK-006'] ?? null, 'product_name' => 'Rouge Velours Mat',      'variant_label' => 'Dahlia 04', 'unit_price' => 149, 'quantity' => 1],
+            ['order_id' => $o5, 'product_id' => $p['DP-SKI-001'] ?? null, 'product_name' => 'Sérum Niacinamide 10%', 'variant_label' => '30 ml',     'unit_price' => 249, 'quantity' => 1],
+            ['order_id' => $o5, 'product_id' => $p['DP-SKI-002'] ?? null, 'product_name' => 'Nettoyant Doux Nuage',  'variant_label' => '100 ml',    'unit_price' => 169, 'quantity' => 1],
+        ];
+
+        // Insertion uniquement si order_items est vide
+        if (DB::table('order_items')->count() === 0) {
+            $validItems = array_filter($orderItems, fn($i) => $i['order_id'] && $i['product_id']);
+            if (!empty($validItems)) {
+                DB::table('order_items')->insert(array_values($validItems));
+            }
+        }
 
         // ── AVIS ──────────────────────────────────────────────────
-        DB::table('reviews')->insert([
-            ['product_id' => 1, 'user_id' => 2, 'author' => 'Salma B.',  'rating' => 5, 'comment' => 'Ma peau est transformée, texture divine.',  'status' => 'published', 'created_at' => now()],
-            ['product_id' => 3, 'user_id' => 4, 'author' => 'Imane A.', 'rating' => 4, 'comment' => "Très hydratante, j'adore le pot.",            'status' => 'pending',   'created_at' => now()],
-            ['product_id' => 6, 'user_id' => 5, 'author' => 'Nour C.',  'rating' => 3, 'comment' => 'Belle couleur mais tenue moyenne.',           'status' => 'pending',   'created_at' => now()],
-        ]);
+        if (DB::table('reviews')->count() === 0) {
+            DB::table('reviews')->insert([
+                ['product_id' => $p['DP-SKI-001'] ?? null, 'user_id' => $salmaId,   'author' => 'Salma B.',  'rating' => 5, 'comment' => 'Ma peau est transformée, texture divine.',  'status' => 'published', 'created_at' => now()],
+                ['product_id' => $p['DP-SKI-003'] ?? null, 'user_id' => $imaneId,   'author' => 'Imane A.', 'rating' => 4, 'comment' => "Très hydratante, j'adore le pot.",            'status' => 'pending',   'created_at' => now()],
+                ['product_id' => $p['DP-MAK-006'] ?? null, 'user_id' => $nourId,    'author' => 'Nour C.',  'rating' => 3, 'comment' => 'Belle couleur mais tenue moyenne.',           'status' => 'pending',   'created_at' => now()],
+            ]);
+        }
 
         // ── FAVORIS ───────────────────────────────────────────────
-        DB::table('wishlists')->insert([
-            ['user_id' => 2, 'product_id' => 1, 'created_at' => now()],
-            ['user_id' => 2, 'product_id' => 9, 'created_at' => now()],
-            ['user_id' => 3, 'product_id' => 3, 'created_at' => now()],
-        ]);
+        if ($salmaId && DB::table('wishlists')->where('user_id', $salmaId)->count() === 0) {
+            DB::table('wishlists')->insert([
+                ['user_id' => $salmaId,   'product_id' => $p['DP-SKI-001'] ?? null, 'created_at' => now()],
+                ['user_id' => $salmaId,   'product_id' => $p['DP-GIF-009'] ?? null, 'created_at' => now()],
+                ['user_id' => $yasmineId, 'product_id' => $p['DP-SKI-003'] ?? null, 'created_at' => now()],
+            ]);
+        }
 
         // ── MOUVEMENTS DE STOCK ───────────────────────────────────
-        $stockMovements = [];
-        foreach (range(1, 12) as $productId) {
-            $product = DB::table('products')->where('id', $productId)->first();
-            $stockMovements[] = ['product_id' => $productId, 'delta' => $product->stock, 'reason' => 'purchase', 'order_id' => null, 'created_at' => now()];
+        if (DB::table('inventory_movements')->count() === 0) {
+            $stockMovements = [];
+            $allProducts = DB::table('products')->get(['id', 'stock']);
+            foreach ($allProducts as $product) {
+                $stockMovements[] = ['product_id' => $product->id, 'delta' => $product->stock, 'reason' => 'purchase', 'order_id' => null, 'created_at' => now()];
+            }
+            if (!empty($stockMovements)) {
+                DB::table('inventory_movements')->insert($stockMovements);
+            }
         }
-        DB::table('inventory_movements')->insert($stockMovements);
 
         // ── BLOG ──────────────────────────────────────────────────
-        DB::table('posts')->insert([
-            ['slug' => 'le-rituel-de-la-rose-de-damas',              'title' => 'Le rituel de la rose de Damas',              'tag' => 'Ingrédients', 'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuAie35cpEVEzlo9QI5FsWL6_lHU6AKQyvjp5lyNFoWsc-LC3d1-AwIcy6bxt2zkPWvHkK7rrsHPMsli_JD9k6RHL-e_sxNU_-c8SAeh-l8j7hK-gvxSpYsxREh0xQgOZSQfztCR-JTNAprqerasFL6IlUfICiAHgk6Rt7xK1Kk0lHTToGOxBjqLOHq8SpYQOzGsVbU1mR7NG_Yo9IskScA00GzML8JkEQG-FhWfuqg', 'content' => "Cueillie à l'aube, la rose de Damas concentre des polyphénols apaisants. Découvrez comment nous la distillons à froid pour préserver son parfum et ses bienfaits.", 'published_at' => '2026-10-20 09:00:00'],
-            ['slug' => 'routine-matin-soir-le-rythme-circadien',     'title' => 'Routine matin & soir : le rythme circadien', 'tag' => 'Routines',    'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuCklrMClTBfnxqwiBy72OvuHB2khbzEImCpQQn5XD04w17LPl-ivjL8LpOuRbiVNAmW99LSzWqrwMFwRSzmS48Q-kV6RQe6R-Uc7QFpTueplUH1kJMV0qAVGEYXJyLkyZkCQLtF1K_qXkXgceU09I7HOCnFQBYIEAApm0DS5E2sKKfrgJnhJ6De3b3egylyJx1V8yRm8qXaaooMEZalvk8xeiYEV9HzYhU-PV8xmxM', 'content' => 'Le matin protège, le soir répare. Voici comment construire une routine en 4 étapes adaptée au climat marocain.', 'published_at' => '2026-10-17 09:00:00'],
-            ['slug' => 'tremella-vs-acide-hyaluronique',             'title' => 'Tremella vs acide hyaluronique',             'tag' => 'Science',     'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuAYICXMgAyyRzCYTdp-lI2tHGG1INU08glxhcLiW-CBO9KxLFkO_2swUFFj5eekvd0UqHsSw6s4jsxMndO5wh3mnVAIEprYmzrCXhgDg_L0I0e85dq5HneQWKf8WmWP9PYURy3nH1M6Sf7ikif3L8KG3Bk1AcJIvAAHDi4pwSZJXYUFBVRT7hf0d2unVXmn5vvagGR4SIX_wnjEvfv3Z57neyG7Eop1Pqri7MJAD2s', 'content' => "Deux humectants, deux textures. Nous comparons leur capacité de rétention d'eau et leurs usages idéaux.", 'published_at' => '2026-10-14 09:00:00'],
-            ['slug' => 'recolte-durable-dans-les-alpes-maritimes',   'title' => 'Récolte durable dans les Alpes maritimes',   'tag' => 'Engagements', 'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuDcK2Kld2cZT_B4AlNZ19NywnwF-B1XeifnBeI8BTo31-a-gKLLprENwDpfsvCfkwBJw6VEyb3ydttFh89LDlLKKgHfaiiEvY0vADAIFS6LoETfY6eezCwoeBqmPfJabtTTWSZI4iV1oj8wWN7JM-I_WdBPcSN5PonIqNutch7O8Ct1cMgM48xB1QCNjHoBnfLq6YBn9ADjbpEo6i1SR7IUOVAq_nwcB9zQNo_2gK0', 'content' => 'Notre charte de cueillette respectueuse préserve la biodiversité et soutient les producteurs locaux.', 'published_at' => '2026-10-11 09:00:00'],
-        ]);
+        $postSlugs = ['le-rituel-de-la-rose-de-damas', 'routine-matin-soir-le-rythme-circadien', 'tremella-vs-acide-hyaluronique', 'recolte-durable-dans-les-alpes-maritimes'];
+        if (DB::table('posts')->whereIn('slug', $postSlugs)->count() === 0) {
+            DB::table('posts')->insert([
+                ['slug' => 'le-rituel-de-la-rose-de-damas',              'title' => 'Le rituel de la rose de Damas',              'tag' => 'Ingrédients', 'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuAie35cpEVEzlo9QI5FsWL6_lHU6AKQyvjp5lyNFoWsc-LC3d1-AwIcy6bxt2zkPWvHkK7rrsHPMsli_JD9k6RHL-e_sxNU_-c8SAeh-l8j7hK-gvxSpYsxREh0xQgOZSQfztCR-JTNAprqerasFL6IlUfICiAHgk6Rt7xK1Kk0lHTToGOxBjqLOHq8SpYQOzGsVbU1mR7NG_Yo9IskScA00GzML8JkEQG-FhWfuqg', 'content' => "Cueillie à l'aube, la rose de Damas concentre des polyphénols apaisants. Découvrez comment nous la distillons à froid pour préserver son parfum et ses bienfaits.", 'published_at' => '2026-10-20 09:00:00'],
+                ['slug' => 'routine-matin-soir-le-rythme-circadien',     'title' => 'Routine matin & soir : le rythme circadien', 'tag' => 'Routines',    'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuCklrMClTBfnxqwiBy72OvuHB2khbzEImCpQQn5XD04w17LPl-ivjL8LpOuRbiVNAmW99LSzWqrwMFwRSzmS48Q-kV6RQe6R-Uc7QFpTueplUH1kJMV0qAVGEYXJyLkyZkCQLtF1K_qXkXgceU09I7HOCnFQBYIEAApm0DS5E2sKKfrgJnhJ6De3b3egylyJx1V8yRm8qXaaooMEZalvk8xeiYEV9HzYhU-PV8xmxM', 'content' => 'Le matin protège, le soir répare. Voici comment construire une routine en 4 étapes adaptée au climat marocain.', 'published_at' => '2026-10-17 09:00:00'],
+                ['slug' => 'tremella-vs-acide-hyaluronique',             'title' => 'Tremella vs acide hyaluronique',             'tag' => 'Science',     'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuAYICXMgAyyRzCYTdp-lI2tHGG1INU08glxhcLiW-CBO9KxLFkO_2swUFFj5eekvd0UqHsSw6s4jsxMndO5wh3mnVAIEprYmzrCXhgDg_L0I0e85dq5HneQWKf8WmWP9PYURy3nH1M6Sf7ikif3L8KG3Bk1AcJIvAAHDi4pwSZJXYUFBVRT7hf0d2unVXmn5vvagGR4SIX_wnjEvfv3Z57neyG7Eop1Pqri7MJAD2s', 'content' => "Deux humectants, deux textures. Nous comparons leur capacité de rétention d'eau et leurs usages idéaux.", 'published_at' => '2026-10-14 09:00:00'],
+                ['slug' => 'recolte-durable-dans-les-alpes-maritimes',   'title' => 'Récolte durable dans les Alpes maritimes',   'tag' => 'Engagements', 'image_url' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuDcK2Kld2cZT_B4AlNZ19NywnwF-B1XeifnBeI8BTo31-a-gKLLprENwDpfsvCfkwBJw6VEyb3ydttFh89LDlLKKgHfaiiEvY0vADAIFS6LoETfY6eezCwoeBqmPfJabtTTWSZI4iV1oj8wWN7JM-I_WdBPcSN5PonIqNutch7O8Ct1cMgM48xB1QCNjHoBnfLq6YBn9ADjbpEo6i1SR7IUOVAq_nwcB9zQNo_2gK0', 'content' => 'Notre charte de cueillette respectueuse préserve la biodiversité et soutient les producteurs locaux.', 'published_at' => '2026-10-11 09:00:00'],
+            ]);
+        }
 
         // ── FAQ ───────────────────────────────────────────────────
-        DB::table('faqs')->insert([
-            ['question' => 'Quels sont les délais de livraison au Maroc ?',  'answer' => 'Casablanca et Rabat : 24 à 48 h. Autres villes : 2 à 4 jours ouvrés. Livraison offerte dès 500 DH.', 'sort_order' => 1],
-            ['question' => 'Puis-je payer à la livraison ?',                'answer' => 'Oui, le paiement à la livraison est disponible partout au Maroc, ainsi que le paiement par carte.',  'sort_order' => 2],
-            ['question' => 'Comment retourner un produit ?',                'answer' => 'Vous disposez de 15 jours pour retourner un produit non ouvert. Contactez-nous pour une étiquette de retour.', 'sort_order' => 3],
-            ['question' => 'Vos produits sont-ils testés sur les animaux ?', 'answer' => 'Jamais. DuniPretty est 100 % cruelty-free et propose des formules propres et dermatologiquement testées.', 'sort_order' => 4],
-            ['question' => 'Comment utiliser un code promo ?',              'answer' => 'Saisissez votre code (ex. GLOW15) dans le panier ou à l\'étape de paiement.', 'sort_order' => 5],
-        ]);
+        if (DB::table('faqs')->count() === 0) {
+            DB::table('faqs')->insert([
+                ['question' => 'Quels sont les délais de livraison au Maroc ?',  'answer' => 'Casablanca et Rabat : 24 à 48 h. Autres villes : 2 à 4 jours ouvrés. Livraison offerte dès 500 DH.', 'sort_order' => 1],
+                ['question' => 'Puis-je payer à la livraison ?',                'answer' => 'Oui, le paiement à la livraison est disponible partout au Maroc, ainsi que le paiement par carte.',  'sort_order' => 2],
+                ['question' => 'Comment retourner un produit ?',                'answer' => 'Vous disposez de 15 jours pour retourner un produit non ouvert. Contactez-nous pour une étiquette de retour.', 'sort_order' => 3],
+                ['question' => 'Vos produits sont-ils testés sur les animaux ?', 'answer' => 'Jamais. DuniPretty est 100 % cruelty-free et propose des formules propres et dermatologiquement testées.', 'sort_order' => 4],
+                ['question' => 'Comment utiliser un code promo ?',              'answer' => "Saisissez votre code (ex. GLOW15) dans le panier ou à l'étape de paiement.", 'sort_order' => 5],
+            ]);
+        }
 
         // ── PARAMÈTRES ────────────────────────────────────────────
-        DB::table('settings')->insert([
-            ['key' => 'shop_name',              'value' => 'DuniPretty'],
-            ['key' => 'contact_email',          'value' => 'contact@dunipretty.ma'],
-            ['key' => 'shipping_fee',           'value' => '35'],
-            ['key' => 'free_shipping_threshold','value' => '500'],
-            ['key' => 'currency',               'value' => 'MAD'],
-        ]);
+        $settingsData = [
+            'shop_name'               => 'DuniPretty',
+            'contact_email'           => 'contact@dunipretty.ma',
+            'shipping_fee'            => '35',
+            'free_shipping_threshold' => '500',
+            'currency'                => 'MAD',
+        ];
+        foreach ($settingsData as $key => $value) {
+            DB::table('settings')->updateOrInsert(['key' => $key], ['value' => $value]);
+        }
     }
 }

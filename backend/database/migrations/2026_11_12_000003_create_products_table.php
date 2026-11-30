@@ -28,7 +28,9 @@ return new class extends Migration
 
             $table->index('category_id', 'idx_prod_cat');
             $table->index('price', 'idx_prod_price');
-            $table->fullText(['name', 'description'], 'idx_prod_search');
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                $table->fullText(['name', 'description'], 'idx_prod_search');
+            }
         });
     }
 

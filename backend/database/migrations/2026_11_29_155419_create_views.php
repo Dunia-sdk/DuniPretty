@@ -3,6 +3,10 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
+// Ce fichier remplace 2026_11_12_000018_create_views.php
+// Il doit s'exécuter APRÈS 2026_11_29_155418_add_phone_and_role_to_users_table
+// car la vue v_customer_stats utilise la colonne `role` de la table users.
+
 return new class extends Migration
 {
     public function up(): void
@@ -49,4 +53,3 @@ return new class extends Migration
         DB::statement('DROP VIEW IF EXISTS v_daily_sales');
     }
 };
-

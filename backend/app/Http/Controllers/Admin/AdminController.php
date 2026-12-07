@@ -131,4 +131,95 @@ class AdminController extends Controller
         $daily = DB::table('v_daily_sales')->orderByDesc('day')->limit(30)->get();
         return response()->json($daily);
     }
+
+    /**
+     * GET /api/admin/reviews
+     * Liste tous les avis (en attente en premier) pour modération admin.
+     */
+    public function reviews(): JsonResponse
+    {
+        $reviews = DB::table('reviews')
+            ->join('products', 'reviews.product_id', '=', 'products.id')
+            ->leftJoin('users', 'reviews.user_id', '=', 'users.id')
+            ->select(
+                'reviews.id',
+                'reviews.product_id',
+                'products.name as product_name',
+                'reviews.user_id',
+                'reviews.author',
+                'users.email as user_email',
+                'reviews.rating',
+                'reviews.comment',
+                'reviews.status',
+                'reviews.created_at'
+            )
+            ->orderByRaw("CASE reviews.status WHEN 'pending' THEN 0 WHEN 'published' THEN 1 ELSE 2 END")
+            ->orderByDesc('reviews.created_at')
+            ->get();
+
+        return response()->json($reviews);
+    }
+
+    /**
+     * PATCH /api/admin/reviews/{id}
+     * Met à jour le statut d'un avis (published, pending, rejected) et recalcule la note produit.
+     */
+    public function updateReviewStatus(Request $request, int $id): JsonResponse
+    {
+        $review = DB::table('reviews')->where('id', $id)->first();
+        if (! $review) {
+            return response()->json(['message' => 'Avis introuvable.'], 404);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:pending,published,rejected'],
+        ]);
+
+        DB::table('reviews')->where('id', $id)->update([
+            'status' => $validated['status'],
+        ]);
+
+        $this->recalculateProductRating((int) $review->product_id);
+
+        return response()->json([
+            'message' => $validated['status'] === 'published'
+                ? 'Avis approuvé et publié.'
+                : ($validated['status'] === 'rejected' ? 'Avis rejeté.' : 'Avis remis en attente.'),
+            'status'  => $validated['status'],
+        ]);
+    }
+
+    /**
+     * DELETE /api/admin/reviews/{id}
+     */
+    public function destroyReview(int $id): JsonResponse
+    {
+        $review = DB::table('reviews')->where('id', $id)->first();
+        if (! $review) {
+            return response()->json(['message' => 'Avis introuvable.'], 404);
+        }
+
+        DB::table('reviews')->where('id', $id)->delete();
+        $this->recalculateProductRating((int) $review->product_id);
+
+        return response()->json(['message' => 'Avis supprimé.']);
+    }
+
+    /**
+     * Recalcule la note moyenne et le nombre d'avis publiés d'un produit.
+     */
+    private function recalculateProductRating(int $productId): void
+    {
+        $stats = DB::table('reviews')
+            ->where('product_id', $productId)
+            ->where('status', 'published')
+            ->selectRaw('COUNT(*) as cnt, COALESCE(AVG(rating), 0) as avg_rating')
+            ->first();
+
+        DB::table('products')->where('id', $productId)->update([
+            'reviews_count' => (int) ($stats->cnt ?? 0),
+            'rating'        => round((float) ($stats->avg_rating ?? 0), 1),
+            'updated_at'    => now(),
+        ]);
+    }
 }

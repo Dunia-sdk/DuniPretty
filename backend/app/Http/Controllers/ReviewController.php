@@ -2,30 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ResolvesProduct;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReviewController extends Controller
 {
-    /**
-     * Résout un produit par son ID numérique, slug, ou identifiant frontend (ex: "p1").
-     */
-    private function resolveProduct(string $identifier): ?object
-    {
-        if (ctype_digit($identifier)) {
-            return DB::table('products')->where('id', (int) $identifier)->first();
-        }
-
-        if (preg_match('/^p(\d+)$/', $identifier, $matches)) {
-            $product = DB::table('products')->where('id', (int) $matches[1])->first();
-            if ($product) {
-                return $product;
-            }
-        }
-
-        return DB::table('products')->where('slug', $identifier)->first();
-    }
+    use ResolvesProduct;
 
     /**
      * GET /api/products/{identifier}/reviews

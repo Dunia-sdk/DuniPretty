@@ -25,13 +25,15 @@ export default function Product() {
   const [submittedMsg, setSubmittedMsg] = useState('')
   const [reviewError, setReviewError] = useState('')
 
+  const productId = p?.id
+
   useEffect(() => {
-    if (!p) return
+    if (!productId) return
     let active = true
     setReviewsLoading(true)
     setSubmittedMsg('')
     setReviewError('')
-    api.get(`/api/products/${p.id}/reviews`)
+    api.get(`/api/products/${productId}/reviews`)
       .then((data) => {
         if (active) setReviews(data.reviews ?? [])
       })
@@ -42,7 +44,7 @@ export default function Product() {
         if (active) setReviewsLoading(false)
       })
     return () => { active = false }
-  }, [p])
+  }, [productId])
 
   if (!p) return <div className="container-x py-32 text-center"><h1 className="text-3xl">Produit introuvable</h1><Link to="/boutique" className="btn-primary mt-6">Retour à la boutique</Link></div>
 

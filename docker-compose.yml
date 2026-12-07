@@ -16,7 +16,8 @@ services:
     environment:
       DB_HOST: mysql-docker
       DB_PORT: 3306
-    command: php artisan serve --host=0.0.0.0 --port=8000
+      PHP_CLI_SERVER_WORKERS: 4
+    command: php -d opcache.enable_cli=1 -d opcache.memory_consumption=128 -d opcache.max_accelerated_files=20000 -d opcache.revalidate_freq=60 -d realpath_cache_size=4096K -d realpath_cache_ttl=600 -S 0.0.0.0:8000 -t public
 
   frontend:
     build:

@@ -1,6 +1,6 @@
-
 # Dependencies
 node_modules/
+vendor/
 
 # Build
 dist/
@@ -8,8 +8,14 @@ build/
 
 # Environment variables
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
 # Logs
 npm-debug.log*
+
+# Sensitive database backups
+/DuniaPretty_TiDB*.sql
+
+# Local SSL certificate copy
+/isrgrootx1.pem
